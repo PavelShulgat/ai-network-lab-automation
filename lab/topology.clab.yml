@@ -1,0 +1,37 @@
+name: ai-netlab
+
+mgmt:
+  network: ai-netlab-mgmt
+  ipv4-subnet: 172.20.20.0/24
+
+topology:
+  kinds:
+    nokia_srlinux:
+      image: ghcr.io/nokia/srlinux:latest
+      type: ixrd2l
+    linux:
+      image: ghcr.io/hellt/network-multitool
+
+  nodes:
+    spine1: { kind: nokia_srlinux, mgmt-ipv4: 172.20.20.11 }
+    spine2: { kind: nokia_srlinux, mgmt-ipv4: 172.20.20.12 }
+    leaf1:  { kind: nokia_srlinux, mgmt-ipv4: 172.20.20.21 }
+    leaf2:  { kind: nokia_srlinux, mgmt-ipv4: 172.20.20.22 }
+    h1:
+      kind: linux
+      exec:
+        - ip addr add 192.168.10.10/24 dev eth1
+        - ip route replace default via 192.168.10.1
+    h2:
+      kind: linux
+      exec:
+        - ip addr add 192.168.20.10/24 dev eth1
+        - ip route replace default via 192.168.20.1
+
+  links:
+    - endpoints: ["leaf1:e1-49", "spine1:e1-1"]
+    - endpoints: ["leaf1:e1-50", "spine2:e1-1"]
+    - endpoints: ["leaf2:e1-49", "spine1:e1-2"]
+    - endpoints: ["leaf2:e1-50", "spine2:e1-2"]
+    - endpoints: ["h1:eth1", "leaf1:e1-1"]
+    - endpoints: ["h2:eth1", "leaf2:e1-1"]

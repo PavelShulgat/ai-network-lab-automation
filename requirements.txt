@@ -1,0 +1,8 @@
+requests
+pyyaml
+jinja2
+pygnmi
+openai
+python-dotenv
+streamlit
+pytest

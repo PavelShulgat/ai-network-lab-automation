@@ -1,0 +1,26 @@
+# High-level intent: the single source of truth for configs and documentation.
+fabric:
+  name: ai-netlab
+  underlay: ospf          # OSPF area 0 on point-to-point links
+  overlay: ebgp           # eBGP leaf <-> spine
+  p2p_pool: 10.1.0.0/24   # /31s are carved from this pool
+
+devices:
+  spine1: { role: spine, mgmt: 172.20.20.11, loopback: 10.0.0.1,  asn: 65000 }
+  spine2: { role: spine, mgmt: 172.20.20.12, loopback: 10.0.0.2,  asn: 65000 }
+  leaf1:  { role: leaf,  mgmt: 172.20.20.21, loopback: 10.0.0.11, asn: 65101 }
+  leaf2:  { role: leaf,  mgmt: 172.20.20.22, loopback: 10.0.0.12, asn: 65102 }
+
+links:
+  - [leaf1:e1-49, spine1:e1-1]
+  - [leaf1:e1-50, spine2:e1-1]
+  - [leaf2:e1-49, spine1:e1-2]
+  - [leaf2:e1-50, spine2:e1-2]
+
+vlans:
+  - { id: 10, name: users,   leaf: leaf1, port: e1-1, gateway: 192.168.10.1/24 }
+  - { id: 20, name: servers, leaf: leaf2, port: e1-1, gateway: 192.168.20.1/24 }
+
+checks:
+  - { type: bgp_established, all: true }
+  - { type: ping, from: h1, to: 192.168.20.10 }

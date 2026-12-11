@@ -1,0 +1,8 @@
+{# TODO (Day 3): render interfaces, OSPF, BGP and VLAN config for a leaf from intent #}
+[
+  {
+    "action": "update",
+    "path": "/interface[name=system0]/subinterface[index=0]/ipv4",
+    "value": {"admin-state": "enable", "address": [{"ip-prefix": "{{ loopback }}/32"}]}
+  }
+]

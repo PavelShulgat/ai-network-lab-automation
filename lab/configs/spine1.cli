@@ -1,0 +1,49 @@
+# spine1 - AS 65000, loopback 10.0.0.1
+# Baseline config (Day 2). Loaded by containerlab as a partial startup-config.
+
+# --- Loopback (router-id, OSPF-advertised) ---
+set / interface system0 admin-state enable
+set / interface system0 subinterface 0 ipv4 admin-state enable
+set / interface system0 subinterface 0 ipv4 address 10.0.0.1/32
+
+# --- Fabric downlinks: /31 point-to-point links to the leafs ---
+set / interface ethernet-1/1 description "to leaf1 e1-49"
+set / interface ethernet-1/1 admin-state enable
+set / interface ethernet-1/1 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/1 subinterface 0 ipv4 address 10.1.0.0/31
+set / interface ethernet-1/2 description "to leaf2 e1-49"
+set / interface ethernet-1/2 admin-state enable
+set / interface ethernet-1/2 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/2 subinterface 0 ipv4 address 10.1.0.4/31
+
+# --- Routing table: attach routed interfaces ---
+set / network-instance default type default
+set / network-instance default router-id 10.0.0.1
+set / network-instance default interface system0.0
+set / network-instance default interface ethernet-1/1.0
+set / network-instance default interface ethernet-1/2.0
+
+# --- Underlay: OSPF area 0 ---
+set / network-instance default protocols ospf instance main admin-state enable
+set / network-instance default protocols ospf instance main version ospf-v2
+set / network-instance default protocols ospf instance main router-id 10.0.0.1
+set / network-instance default protocols ospf instance main area 0.0.0.0 interface system0.0 passive true
+set / network-instance default protocols ospf instance main area 0.0.0.0 interface ethernet-1/1.0 interface-type point-to-point
+set / network-instance default protocols ospf instance main area 0.0.0.0 interface ethernet-1/2.0 interface-type point-to-point
+
+# --- Routing policy: re-advertise only BGP-learned routes (the leafs' host subnets) ---
+set / routing-policy policy export-bgp statement 10 match protocol bgp
+set / routing-policy policy export-bgp statement 10 action policy-result accept
+set / routing-policy policy accept-all default-action policy-result accept
+
+# --- Overlay: eBGP to each leaf (each leaf has its own AS) ---
+set / network-instance default protocols bgp admin-state enable
+set / network-instance default protocols bgp autonomous-system 65000
+set / network-instance default protocols bgp router-id 10.0.0.1
+set / network-instance default protocols bgp afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp group leafs import-policy [ accept-all ]
+set / network-instance default protocols bgp group leafs export-policy [ export-bgp ]
+set / network-instance default protocols bgp neighbor 10.1.0.1 peer-group leafs
+set / network-instance default protocols bgp neighbor 10.1.0.1 peer-as 65101
+set / network-instance default protocols bgp neighbor 10.1.0.5 peer-group leafs
+set / network-instance default protocols bgp neighbor 10.1.0.5 peer-as 65102

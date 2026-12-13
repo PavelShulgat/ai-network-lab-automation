@@ -8,15 +8,16 @@ topology:
   kinds:
     nokia_srlinux:
       image: ghcr.io/nokia/srlinux:latest
-      type: ixrd2l
+      type: ixr-d2l
     linux:
       image: ghcr.io/hellt/network-multitool
 
   nodes:
-    spine1: { kind: nokia_srlinux, mgmt-ipv4: 172.20.20.11 }
-    spine2: { kind: nokia_srlinux, mgmt-ipv4: 172.20.20.12 }
-    leaf1:  { kind: nokia_srlinux, mgmt-ipv4: 172.20.20.21 }
-    leaf2:  { kind: nokia_srlinux, mgmt-ipv4: 172.20.20.22 }
+    # startup-config: partial SR Linux CLI config applied on top of the default at boot
+    spine1: { kind: nokia_srlinux, mgmt-ipv4: 172.20.20.11, startup-config: configs/spine1.cli }
+    spine2: { kind: nokia_srlinux, mgmt-ipv4: 172.20.20.12, startup-config: configs/spine2.cli }
+    leaf1:  { kind: nokia_srlinux, mgmt-ipv4: 172.20.20.21, startup-config: configs/leaf1.cli }
+    leaf2:  { kind: nokia_srlinux, mgmt-ipv4: 172.20.20.22, startup-config: configs/leaf2.cli }
     h1:
       kind: linux
       exec:

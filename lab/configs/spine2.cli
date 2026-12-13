@@ -31,7 +31,7 @@ set / network-instance default protocols ospf instance main area 0.0.0.0 interfa
 set / network-instance default protocols ospf instance main area 0.0.0.0 interface ethernet-1/1.0 interface-type point-to-point
 set / network-instance default protocols ospf instance main area 0.0.0.0 interface ethernet-1/2.0 interface-type point-to-point
 
-# --- Routing policy: re-advertise only BGP-learned routes (the leafs' host subnets) ---
+# --- Routing policy: re-advertise only BGP-learned routes (the leaf host subnets) ---
 set / routing-policy policy export-bgp statement 10 match protocol bgp
 set / routing-policy policy export-bgp statement 10 action policy-result accept
 set / routing-policy policy accept-all default-action policy-result accept

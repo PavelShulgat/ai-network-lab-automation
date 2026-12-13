@@ -2,10 +2,10 @@
   // Cloud dev environment for the lab: GitHub Codespaces (or VS Code Dev Containers).
   // Docker-in-Docker + Containerlab + Python. Needs a 4-core / 16 GB machine for 4 SR Linux nodes.
   "name": "ai-network-lab-automation",
-  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
   "hostRequirements": { "cpus": 4, "memory": "16gb" },
   "features": {
-    "ghcr.io/devcontainers/features/docker-in-docker:2": { "moby": false },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
     "ghcr.io/devcontainers/features/sshd:1": {}
   },
   "runArgs": ["--privileged"],

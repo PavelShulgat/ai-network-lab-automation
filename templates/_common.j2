@@ -1,0 +1,33 @@
+{#- Shared building blocks for spine and leaf configs (SR Linux JSON-RPC "update" commands). -#}
+
+{#- Loopback: stable router address, used as router-id and advertised by OSPF. -#}
+{% macro loopback(d) -%}
+  {"action": "update", "path": "/interface[name=system0]",
+   "value": {"admin-state": "enable",
+             "subinterface": [{"index": 0, "ipv4": {"admin-state": "enable",
+                               "address": [{"ip-prefix": "{{ d.loopback }}/32"}]}}]}}
+{%- endmacro %}
+
+{#- Routed /31 point-to-point links between leaf and spine. -#}
+{% macro fabric_interfaces(d) -%}
+{%- for i in d.fabric_ifs %}
+  {"action": "update", "path": "/interface[name={{ i.name }}]",
+   "value": {"description": {{ i.description | tojson }}, "admin-state": "enable",
+             "subinterface": [{"index": 0, "ipv4": {"admin-state": "enable",
+                               "address": [{"ip-prefix": "{{ i.ip }}"}]}}]}}{{ "," if not loop.last }}
+{%- endfor %}
+{%- endmacro %}
+
+{#- OSPF area 0: point-to-point on fabric links (no DR election), loopback passive (advertised, no hellos). -#}
+{% macro ospf(d) -%}
+  "srl_nokia-ospf:ospf": {"instance": [{
+    "name": "main", "admin-state": "enable", "version": "srl_nokia-ospf-types:ospf-v2",
+    "router-id": "{{ d.loopback }}",
+    "area": [{"area-id": "0.0.0.0", "interface": [
+      {"interface-name": "system0.0", "passive": true}
+      {%- for i in d.fabric_ifs %},
+      {"interface-name": "{{ i.name }}.0", "interface-type": "point-to-point"}
+      {%- endfor %}
+    ]}]
+  }]}
+{%- endmacro %}

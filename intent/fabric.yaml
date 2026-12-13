@@ -23,4 +23,5 @@ vlans:
 
 checks:
   - { type: bgp_established, all: true }
+  - { type: routes_present, all: true }   # each leaf has routes to the other leafs' host subnets
   - { type: ping, from: h1, to: 192.168.20.10 }

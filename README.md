@@ -61,10 +61,10 @@ sudo containerlab destroy -t lab/topology.clab.yml
 
 ## Roadmap
 
-- [ ] Day 1 – Lab up, networking basics (subnetting, VLAN, OSPF, BGP)
-- [ ] Day 2 – Manual config of OSPF/BGP/VLAN, host-to-host ping
-- [ ] Day 3 – Python: read/push config via JSON-RPC, Jinja2 templates, config backup to Git
-- [ ] Day 4 – LLM config generation + validation (dry-run commit, post-checks) + rollback
+- [x] Day 1 – Lab up, networking basics (subnetting, VLAN, OSPF, BGP)
+- [x] Day 2 – Baseline OSPF/BGP/VLAN config (`lab/configs/`), host-to-host ping
+- [x] Day 3 – Python: read/push config via JSON-RPC, Jinja2 templates, config backup to Git, deploy with dry-run, verify and automatic rollback
+- [ ] Day 4 – LLM config generation (validation, post-checks and rollback are already in place)
 - [ ] Day 5 – Auto-documentation (topology, IP plan, neighbor tables, diffs, AI change summary)
 - [ ] Day 6 – Streamlit UI, failure test (link down → detection → explanation)
 - [ ] Day 7 – Demo GIF, final docs

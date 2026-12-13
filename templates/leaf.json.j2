@@ -1,8 +1,61 @@
-{# TODO (Day 3): render interfaces, OSPF, BGP and VLAN config for a leaf from intent #}
+{#- Leaf config: loopback, fabric links, VLANs with IRB gateway, OSPF underlay, eBGP to the spines. -#}
+{% import "_common.j2" as c -%}
 [
-  {
-    "action": "update",
-    "path": "/interface[name=system0]/subinterface[index=0]/ipv4",
-    "value": {"admin-state": "enable", "address": [{"ip-prefix": "{{ loopback }}/32"}]}
-  }
+  {{ c.loopback(d) }},
+  {{ c.fabric_interfaces(d) }},
+
+  {%- for v in d.vlans %}
+  {#- VLAN {{ v.id }}: host port bridged into a mac-vrf (layer 2), irb0.{{ v.id }} is the routed gateway. #}
+  {"action": "update", "path": "/interface[name={{ v.port_if }}]",
+   "value": {"description": "VLAN {{ v.id }} {{ v.name }}", "admin-state": "enable",
+             "srl_nokia-interfaces-vlans:vlan-tagging": true,
+             "subinterface": [{"index": {{ v.id }}, "type": "srl_nokia-interfaces:bridged",
+                               "srl_nokia-interfaces-vlans:vlan": {"encap": {"untagged": {}}}}]}},
+  {"action": "update", "path": "/interface[name=irb0]",
+   "value": {"admin-state": "enable",
+             "subinterface": [{"index": {{ v.id }}, "ipv4": {"admin-state": "enable",
+                               "address": [{"ip-prefix": "{{ v.gateway }}"}]}}]}},
+  {"action": "update", "path": "/network-instance[name=vlan{{ v.id }}]",
+   "value": {"type": "srl_nokia-network-instance:mac-vrf", "admin-state": "enable",
+             "interface": [{"name": "{{ v.port_if }}.{{ v.id }}"}, {"name": "irb0.{{ v.id }}"}]}},
+  {%- endfor %}
+
+  {#- Leafs advertise only their own host subnets into BGP. #}
+  {"action": "update", "path": "/routing-policy",
+   "value": {
+     "prefix-set": [{"name": "local-hosts", "prefix": [
+       {%- for v in d.vlans %}
+       {"ip-prefix": "{{ v.subnet }}", "mask-length-range": "exact"}{{ "," if not loop.last }}
+       {%- endfor %}
+     ]}],
+     "policy": [
+       {"name": "accept-all", "default-action": {"policy-result": "accept"}},
+       {"name": "export-local-hosts", "statement": [{"name": "10",
+         "match": {"prefix": {"prefix-set": "local-hosts"}}, "action": {"policy-result": "accept"}}]}
+     ]}},
+
+  {"action": "update", "path": "/network-instance[name=default]",
+   "value": {
+     "type": "srl_nokia-network-instance:default",
+     "router-id": "{{ d.loopback }}",
+     "interface": [{"name": "system0.0"}
+                   {%- for i in d.fabric_ifs %}, {"name": "{{ i.name }}.0"}{% endfor %}
+                   {%- for v in d.vlans %}, {"name": "irb0.{{ v.id }}"}{% endfor %}],
+     "protocols": {
+       {{ c.ospf(d) }},
+       {#- All spines share one AS, so peer-as sits on the group. ECMP: use both spines at once. #}
+       "srl_nokia-bgp:bgp": {
+         "admin-state": "enable", "autonomous-system": {{ d.asn }}, "router-id": "{{ d.loopback }}",
+         "afi-safi": [{"afi-safi-name": "srl_nokia-common:ipv4-unicast", "admin-state": "enable",
+                       "multipath": {"ebgp": {"maximum-paths": {{ d.neighbors | length }}}}}],
+         "group": [{"group-name": "spines", "peer-as": {{ d.spine_asn }},
+                    "import-policy": ["accept-all"], "export-policy": ["export-local-hosts"]}],
+         "neighbor": [
+           {%- for n in d.neighbors %}
+           {"peer-address": "{{ n.ip }}", "peer-group": "spines"}{{ "," if not loop.last }}
+           {%- endfor %}
+         ]
+       }
+     }
+   }}
 ]

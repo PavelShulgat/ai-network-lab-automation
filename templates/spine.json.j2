@@ -1,0 +1,35 @@
+{#- Spine config: loopback, fabric links, OSPF underlay, eBGP to every leaf. -#}
+{% import "_common.j2" as c -%}
+[
+  {{ c.loopback(d) }},
+  {{ c.fabric_interfaces(d) }},
+
+  {#- Spines only re-advertise what they learned via BGP (the leafs' host subnets). #}
+  {"action": "update", "path": "/routing-policy",
+   "value": {"policy": [
+     {"name": "accept-all", "default-action": {"policy-result": "accept"}},
+     {"name": "export-bgp", "statement": [{"name": "10",
+       "match": {"protocol": "srl_nokia-common:bgp"}, "action": {"policy-result": "accept"}}]}
+   ]}},
+
+  {"action": "update", "path": "/network-instance[name=default]",
+   "value": {
+     "type": "srl_nokia-network-instance:default",
+     "router-id": "{{ d.loopback }}",
+     "interface": [{"name": "system0.0"}{% for i in d.fabric_ifs %}, {"name": "{{ i.name }}.0"}{% endfor %}],
+     "protocols": {
+       {{ c.ospf(d) }},
+       {#- Each leaf has its own AS, so peer-as is set per neighbor. #}
+       "srl_nokia-bgp:bgp": {
+         "admin-state": "enable", "autonomous-system": {{ d.asn }}, "router-id": "{{ d.loopback }}",
+         "afi-safi": [{"afi-safi-name": "srl_nokia-common:ipv4-unicast", "admin-state": "enable"}],
+         "group": [{"group-name": "leafs", "import-policy": ["accept-all"], "export-policy": ["export-bgp"]}],
+         "neighbor": [
+           {%- for n in d.neighbors %}
+           {"peer-address": "{{ n.ip }}", "peer-as": {{ n.peer_as }}, "peer-group": "leafs"}{{ "," if not loop.last }}
+           {%- endfor %}
+         ]
+       }
+     }
+   }}
+]
